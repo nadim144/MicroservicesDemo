@@ -154,6 +154,126 @@ Client (Bruno / cURL / REST Client)
 
 ---
 
+## Test Payloads
+
+### 1. Check Stock (`InventoryService`)
+- **Method & URL:** `GET http://localhost:5001/stock`
+- **cURL:**
+  ```bash
+  curl http://localhost:5001/stock
+  ```
+- **Expected Response (`200 OK`):**
+  ```json
+  {
+      "item": "Mechanical Keyboard",
+      "in_stock": true,
+      "available_quantity": 10
+  }
+  ```
+
+### 2. Reserve Stock Directly (`InventoryService`)
+- **Method & URL:** `POST http://localhost:5001/reserve`
+- **Headers:** `Content-Type: application/json`
+- **Request Body:**
+  ```json
+  {
+      "item": "Mechanical Keyboard",
+      "quantity": 2
+  }
+  ```
+- **cURL:**
+  ```bash
+  curl -X POST http://localhost:5001/reserve -H "Content-Type: application/json" -d "{\"item\":\"Mechanical Keyboard\",\"quantity\":2}"
+  ```
+- **Expected Response (`200 OK`):**
+  ```json
+  {
+      "reserved": true,
+      "remaining_stock": 8
+  }
+  ```
+
+### 3. Place Valid Order (`OrderService` -> `InventoryService`)
+- **Method & URL:** `POST http://localhost:5002/order`
+- **Headers:** `Content-Type: application/json`
+- **Request Body:**
+  ```json
+  {
+      "item": "Mechanical Keyboard",
+      "quantity": 2
+  }
+  ```
+- **cURL:**
+  ```bash
+  curl -X POST http://localhost:5002/order -H "Content-Type: application/json" -d "{\"item\":\"Mechanical Keyboard\",\"quantity\":2}"
+  ```
+- **Expected Response (`200 OK`):**
+  ```json
+  {
+      "status": "CONFIRMED",
+      "item": "Mechanical Keyboard",
+      "quantity_ordered": 2,
+      "warehouse_remaining": 8
+  }
+  ```
+
+### 4. Place Order with Insufficient Stock (`400 Bad Request`)
+- **Method & URL:** `POST http://localhost:5002/order`
+- **Headers:** `Content-Type: application/json`
+- **Request Body:**
+  ```json
+  {
+      "item": "Mechanical Keyboard",
+      "quantity": 99
+  }
+  ```
+- **cURL:**
+  ```bash
+  curl -X POST http://localhost:5002/order -H "Content-Type: application/json" -d "{\"item\":\"Mechanical Keyboard\",\"quantity\":99}"
+  ```
+- **Expected Response (`400 Bad Request`):**
+  ```json
+  {
+      "status": "REJECTED",
+      "reason": "Not enough stock"
+  }
+  ```
+
+### 5. Invalid JSON / Missing `quantity` Field (`400 Bad Request`)
+- **Method & URL:** `POST http://localhost:5002/order`
+- **Headers:** `Content-Type: application/json`
+- **Request Body:**
+  ```json
+  {
+      "item": "Mechanical Keyboard"
+  }
+  ```
+- **Expected Response (`400 Bad Request`):**
+  ```json
+  {
+      "error": "[json.exception.out_of_range.403] key 'quantity' not found"
+  }
+  ```
+
+### 6. `InventoryService` Offline (`503 Service Unavailable`)
+- **Precondition:** Stop `InventoryService.exe` while `OrderService.exe` is running.
+- **Method & URL:** `POST http://localhost:5002/order`
+- **Request Body:**
+  ```json
+  {
+      "item": "Mechanical Keyboard",
+      "quantity": 1
+  }
+  ```
+- **Expected Response (`503 Service Unavailable`):**
+  ```json
+  {
+      "error": "InventoryService unreachable"
+  }
+  ```
+
+---
+
 ## Source Code
 
 ### 1. `InventoryService/InventoryService.cpp`
