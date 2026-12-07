@@ -12,12 +12,12 @@ using json = nlohmann::json;
 
 int main()
 {
-    httplib::Server svr;
+    httplib::Server InventoryService;
     std::mutex stock_mutex; // Protects in-memory stock across httplib worker threads
     int stock = 10;         // Hardcoded initial stock for "Mechanical Keyboard"
 
     // 1. GET /stock -> Return current in-memory stock
-    svr.Get("/stock", [&](const httplib::Request& req, httplib::Response& res)
+    InventoryService.Get("/stock", [&](const httplib::Request& req, httplib::Response& res)
         {
             std::lock_guard<std::mutex> lock(stock_mutex);
             std::string item = "Mechanical Keyboard";
@@ -32,7 +32,7 @@ int main()
         });
 
     // 2. POST /reserve -> Check & deduct in-memory stock
-    svr.Post("/reserve", [&](const httplib::Request& req, httplib::Response& res)
+    InventoryService.Post("/reserve", [&](const httplib::Request& req, httplib::Response& res)
         {
             try
             {
@@ -76,6 +76,6 @@ int main()
         });
 
     std::cout << "InventoryService listening on http://localhost:5001 ...\n";
-    svr.listen("0.0.0.0", 5001);
+    InventoryService.listen("0.0.0.0", 5001);
     return 0;
 }

@@ -11,45 +11,45 @@ using json = nlohmann::json;
 
 int main()
 {
-    httplib::Server svr;
+    httplib::Server OrderService;
 
-    svr.Post("/order", [](const httplib::Request& req, httplib::Response& res)
+    OrderService.Post("/order", [](const httplib::Request& req, httplib::Response& res)
         {
             try
             {
-                json user_order = json::parse(req.body);
-                std::string item = user_order.value("item", "Unknown Item");
-                int qty = user_order.at("quantity").get<int>();
+                json order = json::parse(req.body);
+                std::string item = order.value("item", "Unknown Item");
+                int qty = order.at("quantity").get<int>();
 
                 std::cout << "[OrderService] New order for " << qty << "x " << item << "\n";
 
                 // Synchronous call to InventoryService (must succeed before confirming order)
-                json reserve_payload =
+                json reserve_order =
                 {
                     {"item", item},
                     {"quantity", qty}
                 };
 
-                httplib::Client cli("localhost", 5001);
-                httplib::Result inv_res = cli.Post("/reserve", reserve_payload.dump(), "application/json");
+                httplib::Client InventoryService("localhost", 5001);
+                httplib::Result inventory_response = InventoryService.Post("/reserve", reserve_order.dump(), "application/json");
 
-                if (!inv_res)
+                if (!inventory_response)
                 {
                     res.status = 503;
                     res.set_content(json{ {"error", "InventoryService unreachable"} }.dump(4), "application/json");
                     return;
                 }
 
-                json inv_json = json::parse(inv_res->body);
+                json ininventory_response_json = json::parse(inventory_response->body);
 
-                if (inv_res->status == 200 && inv_json.value("reserved", false))
+                if (inventory_response->status == 200 && ininventory_response_json.value("reserved", false))
                 {
                     json order_confirmation =
                     {
                         {"status", "CONFIRMED"},
                         {"item", item},
                         {"quantity_ordered", qty},
-                        {"warehouse_remaining", inv_json["remaining_stock"]}
+                        {"warehouse_remaining", ininventory_response_json["remaining_stock"]}
                     };
 
                     res.set_content(order_confirmation.dump(4), "application/json");
@@ -60,7 +60,7 @@ int main()
                     json order_rejected =
                     {
                         {"status", "REJECTED"},
-                        {"reason", inv_json.value("error", "Unknown error")}
+                        {"reason", ininventory_response_json.value("error", "Unknown error")}
                     };
                     res.set_content(order_rejected.dump(4), "application/json");
                 }
@@ -73,6 +73,6 @@ int main()
         });
 
     std::cout << "OrderService listening on http://localhost:5002 ...\n";
-    svr.listen("0.0.0.0", 5002);
+    OrderService.listen("0.0.0.0", 5002);
     return 0;
 }

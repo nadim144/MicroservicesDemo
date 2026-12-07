@@ -4,8 +4,15 @@ info:
   seq: 1
 
 http:
-  method: GET
-  url: ""
+  method: POST
+  url: http://localhost:5002/order
+  body:
+    type: json
+    data: |-
+      {
+        "item": "Mechanical Keyboard",
+        "quantity": 2
+      }
   auth: inherit
 
 settings:

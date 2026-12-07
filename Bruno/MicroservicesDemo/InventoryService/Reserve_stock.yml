@@ -11,7 +11,7 @@ http:
     data: |-
       {
         "item": "Mechanical Keyboard",
-        "quantity": 3
+        "quantity": 2
       }
   auth: inherit
 
