@@ -1,0 +1,23 @@
+info:
+  name: Reserve_stock
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: http://localhost:5001/reserve
+  body:
+    type: json
+    data: |-
+      {
+        "item": "Mechanical Keyboard",
+        "quantity": 3
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
