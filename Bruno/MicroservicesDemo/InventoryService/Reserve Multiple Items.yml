@@ -1,0 +1,26 @@
+info:
+  name: Reserve Multiple Items
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: http://localhost:5001/reserve
+  body:
+    type: json
+    data: |
+      {
+          "items": 
+          [
+              { "item": "iPhone 16 Pro", "quantity": 2 },
+              { "item": "MacBook Pro 16 M4", "quantity": 1 }
+          ]
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
