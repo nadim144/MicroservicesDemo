@@ -279,7 +279,35 @@ This guide explains how to test both **InventoryService** (port `5001`, backed b
 
 ---
 
-## 5. Recommended End-to-End Flow in Bruno
+## 5. Graceful Shutdown Test Case (`SIGINT` / `SIGTERM`)
+
+### TC-13: Drain & Clean Exit on Shutdown Signal
+1. Start both `InventoryService.exe` and `OrderService.exe` from separate terminal windows (e.g., `d:\Microservices\MicroservicesDemo\x64\Debug\`).
+2. Confirm both are healthy in Bruno (`GET http://localhost:5001/health` and `GET http://localhost:5002/health` return `200 OK`).
+3. In the `InventoryService.exe` terminal, press **`Ctrl + C`** (sends `SIGINT` / `CTRL_C_EVENT`).
+4. **Expected Console Output (`InventoryService.exe`):**
+   ```text
+   [InventoryService] Shutdown signal received. Draining in-flight requests...
+   [InventoryService] Shutdown complete.
+   ```
+   *(The process exits cleanly with code `0` instead of terminating abruptly.)*
+5. **Verify in Bruno:**
+   - `GET http://localhost:5001/health` → connection refused (port `5001` closed cleanly).
+   - `POST http://localhost:5002/order` with `{"item": "Mechanical Keyboard", "quantity": 1}` → **`503 Service Unavailable`**:
+     ```json
+     {
+         "error": "InventoryService unreachable"
+     }
+     ```
+6. Press **`Ctrl + C`** in the `OrderService.exe` terminal and confirm:
+   ```text
+   [OrderService] Shutdown signal received. Draining in-flight requests...
+   [OrderService] Shutdown complete.
+   ```
+
+---
+
+## 6. Recommended End-to-End Flow in Bruno
 
 1. Run **`GET /health`** on both `5001` and `5002` to confirm PostgreSQL is connected.
 2. Run **InventoryService → `Check_Current_Stock`** to view all 17 catalog items.
@@ -287,3 +315,4 @@ This guide explains how to test both **InventoryService** (port `5001`, backed b
 4. Run **InventoryService → `Specific Item`** (`?item=Gaming%20Mouse`) → verify stock was deducted.
 5. Run **OrderService → `Orders`** and **`Specific Order`** → verify the `"items"` array is persisted in `orders_db`.
 6. Run the **Batch Atomic Rollback** test (`Gaming Mouse: 1` + `USB-C Hub: 999`) → verify `400 Bad Request` and confirm `Gaming Mouse` stock did **not** change.
+7. Run **TC-13 (Graceful Shutdown)** with `Ctrl + C` and verify `503 Service Unavailable` from `OrderService` once `InventoryService` stops.

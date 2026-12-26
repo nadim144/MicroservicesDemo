@@ -2,16 +2,50 @@
 
 #define WIN32_LEAN_AND_MEAN
 #define _CRT_SECURE_NO_WARNINGS
+#include <atomic>
+#include <chrono>
+#include <csignal>
 #include <cstdlib>
 #include <iostream>
 #include <map>
 #include <string>
+#include <thread>
 #include <vector>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 #include <libpq-fe.h>
 #include "httplib.h"
 #include "json.hpp"
 
 using json = nlohmann::json;
+
+namespace
+{
+    volatile std::sig_atomic_t g_shutdown_requested = 0;
+
+    void handle_signal(int)
+    {
+        g_shutdown_requested = 1;
+    }
+
+#ifdef _WIN32
+    BOOL WINAPI console_ctrl_handler(DWORD ctrl_type)
+    {
+        switch (ctrl_type)
+        {
+        case CTRL_C_EVENT:
+        case CTRL_BREAK_EVENT:
+        case CTRL_CLOSE_EVENT:
+        case CTRL_SHUTDOWN_EVENT:
+            g_shutdown_requested = 1;
+            return TRUE;
+        default:
+            return FALSE;
+        }
+    }
+#endif
+}
 
 std::string get_env_or_default(const char* name, const std::string& fallback)
 {
@@ -313,7 +347,35 @@ int main()
             }
         });
 
-    std::cout << "InventoryService listening on http://0.0.0:" << port << " ...\n";
+    std::signal(SIGINT, handle_signal);
+    std::signal(SIGTERM, handle_signal);
+#ifdef _WIN32
+    SetConsoleCtrlHandler(console_ctrl_handler, TRUE);
+#endif
+
+    std::atomic<bool> server_stopped{ false };
+    std::thread shutdown_watcher([&]()
+        {
+            while (!server_stopped.load())
+            {
+                if (g_shutdown_requested)
+                {
+                    std::cout << "[InventoryService] Shutdown signal received. Draining in-flight requests...\n";
+                    InventoryService.stop();
+                    break;
+                }
+                std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            }
+        });
+
+    std::cout << "InventoryService listening on http://0.0.0.0:" << port << " ...\n";
     InventoryService.listen("0.0.0.0", port);
+
+    server_stopped.store(true);
+    if (shutdown_watcher.joinable())
+    {
+        shutdown_watcher.join();
+    }
+    std::cout << "[InventoryService] Shutdown complete.\n";
     return 0;
 }
