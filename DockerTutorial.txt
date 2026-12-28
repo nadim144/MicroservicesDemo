@@ -1,2 +1,509 @@
 Docker Tutorial step by step
 ============================
+Index
+1. What is Docker? and why do we need it?
+2. Docker images & Containers
+3. Installation of Docker CLI & Desktop
+4. Important Docker Commnads
+5. Docker vs VM
+6. Port mapping & setting Env variables
+7. Troubleshooting Containers
+8. Uding Containers to build application (microservices in C++)
+9. Dockerization of microservices application in C++ (Dockerfile)
+10. Docker Compose
+	a. Services
+	b. Port mapping
+	c. Env Variables
+	d. Volumes
+11. Publishing to Dockerhub
+12. Layring in Docker Images
+13. Volume Mounting
+14. Docker Networking
+	a. Default and Custome Networks
+	b. Using Custome Networks for multi container apps
+	c. Network Drivers: Bridge, Host, Null
+
+===========================================================
+# What is Docker? and why do we need it?
+
+What is Docker?
+Think of Docker like a standard shipping container in global trade. Before shipping containers existed, loading different shapes and sizes of cargo onto ships was slow and chaotic. Once standard metal containers were invented, any crane, ship, or truck could move any box without opening it or 
+worrying about what was inside.
+In software development, Docker does the exact same thing for your code:
+• It bundles your compiled binary or source code, runtime (e.g., Node.js, Python, or C++ runtime libraries), system tools, and configuration settings into one self-contained package (Docker Image).
+• When you run that package, it executes inside an isolated environment (Docker Container) that behaves the exact same way whether it is running on  a Windows laptop (via WSL 2), a macOS machine, or a Linux cloud server.
+
+Why Do We Need Docker?
+Without Docker, A teams working on shared projects or deploying to production servers face four major headaches:
+1. The sentance "It Works on My Machine" Problem:
+	• The issue: You write and test code on your machine using specific library versions (e.g., Boost 1.82 or PostgreSQL 15). A teammate pulls your code on a different OS or with newer library versions installed (e.g., PostgreSQL 17), and the app crashes or behaves differently.
+	• Docker's fix: Everyone runs the exact same container with the exact same library versions frozen inside.
+2. Slow, Error-Prone Environment Setup:
+	• The issue: When a new developer joins a team—or when you set up a new server—manually installing compilers, databases, environment variables, and third-party dependencies one by one takes hours or days and leads to human mistakes.
+	• Docker's fix: A new developer installs Docker and runs a single command (docker compose up), bringing up the entire application stack (backend services, databases, message brokers) in seconds.
+3. Dependency Conflicts on the Same Machine:
+	• The issue: Project A requires Version 1.0 of a shared system library, while Project B requires Version 2.0. Installing both directly on your OS causes version conflicts.
+	• Docker's fix: Each container is isolated. Project A's container holds Version 1.0, and Project B's container holds Version 2.0, running side-by-side on the same machine without interfering with each other.
+4. Heavy Resource Usage of Virtual Machines (VMs):
+	• The issue: Previously, teams solved isolation by running full Virtual Machines. However, every VM includes a complete guest operating system (gigabytes of disk space and RAM) and takes minutes to boot.
+	• Docker's fix: Docker containers share the host machine's OS kernel rather than booting a separate OS, making them lightweight (megabytes) and fast to start (seconds).
+	
+- Docker is a platform which help us to build containers (Which is called Docker Container) Then what is Docker Image?
+Ans:- Docker container is build from Docker Image. [Let's understand it in class and object term - Docker Image is class and Docker Container is it's object]. Docker image is an executable file which contain instructions to build Docker Container. (called as Dockerfile).
+
+# Let's setup docker in local system
+=====================================
+- visit https://docs.docker.com/desktop/setup/install/windows-install/ and download "Docker Desktop Installer"
+- Install it straight forward (There is no any specific setting).
+- Once Docker installed, verify with command [C:\Users\user> docker or C:\Users\user> docker -v] and also verify with destop Icon.
+
+# Now Docker is installed.
+- Now let create ubuntu container  
+	C:\Users\user>docker run -it ubuntu [It will search ubuntu image locally first, if not present then it will download from internet and start it intractive mode. Here -it means intractive mode]
+- To check what are containers running at present. (docker ps will list all the running containers)
+	C:\Users\user>docker ps
+	CONTAINER ID   IMAGE     COMMAND       CREATED          STATUS         PORTS     NAMES
+	3a29a35e595e   ubuntu    "/bin/bash"   14 minutes ago   Up 3 minutes             beautiful_heisenberg
+	
+- To check all containers, it can be running/stop mode
+	C:\Users\user>docker ps -a
+	CONTAINER ID   IMAGE     COMMAND       CREATED          STATUS                     PORTS     NAMES
+	177fc70c997c   ubuntu    "/bin/bash"   12 minutes ago   Exited (0) 7 minutes ago             trusting_herschel
+	3a29a35e595e   ubuntu    "/bin/bash"   16 minutes ago   Up 5 minutes                         beautiful_heisenberg
+
+- To start & stop specific containers, it can be achive using [docker start <docker_container_name/docker_container_id>]
+	C:\Users\user>docker start  trusting_herschel
+	trusting_herschel
+	
+	... Verify [Now both containers are in ruuning state]
+	C:\Users\user>docker ps
+	CONTAINER ID   IMAGE     COMMAND       CREATED          STATUS          PORTS     NAMES
+	177fc70c997c   ubuntu    "/bin/bash"   15 minutes ago   Up 43 seconds             trusting_herschel
+	3a29a35e595e   ubuntu    "/bin/bash"   19 minutes ago   Up 8 minutes              beautiful_heisenberg
+
+- To stop specific containers, it can be achive using [docker stop <docker_container_name/docker_container_id>]
+	C:\Users\user>docker stop 177fc70c997c 3a29a35e595e (Here is use containers id to stop it)
+	177fc70c997c
+	3a29a35e595e
+	
+	... Verify [Now both containers stoped]
+	C:\Users\user>docker ps -a
+	CONTAINER ID   IMAGE     COMMAND       CREATED          STATUS                       PORTS     NAMES
+	177fc70c997c   ubuntu    "/bin/bash"   31 minutes ago   Exited (137) 7 seconds ago             trusting_herschel
+	3a29a35e595e   ubuntu    "/bin/bash"   34 minutes ago   Exited (137) 7 seconds ago             beautiful_heisenberg
+	
+- Again I start trusting_herschel container
+	C:\Users\user>docker start 177fc70c997c [Started one conatiner with their ID]
+	177fc70c997c
+	
+	... Verify [one container is runnig now and another is stop]
+	C:\Users\user>docker ps -a
+	CONTAINER ID   IMAGE     COMMAND       CREATED          STATUS                        PORTS     NAMES
+	177fc70c997c   ubuntu    "/bin/bash"   41 minutes ago   Up About a minute                       trusting_herschel
+	3a29a35e595e   ubuntu    "/bin/bash"   45 minutes ago   Exited (137) 10 minutes ago             beautiful_heisenberg
+
+- To see list of images present in docker [docker images]
+	C:\Users\user>docker images
+	IMAGE           ID             DISK USAGE   CONTENT SIZE   EXTRA
+	ubuntu:latest   a8417def3fc3        163MB         45.9MB    U
+	
+	... There is only one image present at the moment, i.e. ubuntu:latest (latest version, we can dowload specific version also from docker hub)
+	
+================================================================================================================================================
+#Docker Desktop and Docker hub
+===============================
+- As we have Docker Desktop application to build docker container from images, similary we have Docker hub (https://hub.docker.com/) public website for images, where you can find all available images (it is similar like github.com for code). We can publish our own application images also on https://hub.docker.com/ to make it available (public/private)
+
+- To explore docker hub and practice docker command, we will start with "Hello World" docker image, latter we will explore different images like: Ununtu, MySQL, MangoDB and make container of it. As we seen Ubuntu image example but we will see specific verssion of Ubuntu.
+
+- visit https://hub.docker.com/ and search "Hello World" image. (https://hub.docker.com/_/hello-world) And pull "Hello World" docker image - [docker pull <image_name>]
+	C:\Users\user>docker pull hello-world:latest
+	latest: Pulling from library/hello-world
+	4f55086f7dd0: Pull complete
+	d5e71e642bf5: Download complete
+	Digest: sha256:8c1bdbe92e92a6c632bd8ece95b3547a40c7607df1e44fd91f649a030a4abdd1
+	Status: Downloaded newer image for hello-world:latest
+	docker.io/library/hello-world:latest
+	
+	... Verify [Now we have two images, one ubuntu:latest and hello-world:latest]
+	IMAGE                ID             DISK USAGE   CONTENT SIZE   EXTRA
+	hello-world:latest   8c1bdbe92e92       25.9kB         9.49kB
+	ubuntu:latest        a8417def3fc3        163MB         45.9MB    U		[U means in Use]
+
+- To create containers from pull images
+	C:\Users\user>docker run hello-world:latest
+	Hello from Docker!
+	This message shows that your installation appears to be working correctly.
+	
+	To generate this message, Docker took the following steps:
+	1. The Docker client contacted the Docker daemon.
+	2. The Docker daemon pulled the "hello-world" image from the Docker Hub.
+		(amd64)
+	3. The Docker daemon created a new container from that image which runs the
+		executable that produces the output you are currently reading.
+	4. The Docker daemon streamed that output to the Docker client, which sent it
+		to your terminal.
+	
+	To try something more ambitious, you can run an Ubuntu container with:
+	$ docker run -it ubuntu bash
+	
+	Share images, automate workflows, and more with a free Docker ID:
+	https://hub.docker.com/
+	
+	For more examples and ideas, visit:
+	https://docs.docker.com/get-started/
+		
+- Let's see example of Ubuntu, We will pull ubuntu image from hub.docker.com and then create container in intractive mode (https://hub.docker.com/_/ubuntu) (docker pull <image_name>)
+	C:\Users\user>docker pull ubuntu:noble-20261214
+	noble-20261214: Pulling from library/ubuntu
+	973cd1c1109b: Pull complete
+	88657e69aee8: Download complete
+	Digest: sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
+	Status: Downloaded newer image for ubuntu:noble-20261214
+	docker.io/library/ubuntu:noble-20261214
+
+	... Verify 
+	C:\Users\user>docker images
+	IMAGE                   ID             DISK USAGE   CONTENT SIZE   EXTRA
+	hello-world:latest      8c1bdbe92e92       25.9kB         9.49kB    U
+	ubuntu:latest           a8417def3fc3        163MB         45.9MB    U
+	ubuntu:noble-20261214   541f4bc68ba6        119MB         31.7MB
+
+	... [Build docker container using ubuntu:noble-20261214]
+	C:\Users\user>docker run -it ubuntu:noble-20261214 (-it means intractive mode)
+	root@8231762e1e7e:/# ls
+	bin  boot  dev  etc  home  lib  lib64  media  mnt  opt  proc  root  run  sbin  srv  sys  tmp  usr  var
+	
+	- Here it observe, container created (id = 8231762e1e7e) and sarted in intractive mode As soon you exit from intractive mode (by typing exit command), container will stop automatically. it happen when you create container in intractive mode. And container name given by docker so, need not be worried. later we will see how we can give our own name to the container.
+	
+	... Verify [8231762e1e7e/kind_liskov container is not in running state]
+	C:\Users\user>docker ps -a
+	CONTAINER ID   IMAGE                   COMMAND       CREATED              STATUS                       PORTS     NAMES
+	8231762e1e7e   ubuntu:noble-20261214   "/bin/bash"   About a minute ago   Exited (0) 5 seconds ago               kind_liskov
+	9964aa8beb5f   541f4bc68ba6            "/bin/bash"   6 minutes ago        Up 3 minutes                           elastic_rhodes
+	57fc3987b323   hello-world             "/hello"      33 minutes ago       Exited (0) 33 minutes ago              zen_cartwright
+	1183079003f1   hello-world:latest      "/hello"      39 minutes ago       Exited (0) 34 minutes ago              eager_margulis
+	177fc70c997c   ubuntu                  "/bin/bash"   2 hours ago          Exited (137) 2 minutes ago             trusting_herschel
+	3a29a35e595e   ubuntu                  "/bin/bash"   2 hours ago          Exited (137) 2 minutes ago             beautiful_heisenberg
+	
+	[Let's start 8231762e1e7e/kind_liskov conatiner again using start command, but it will be not in intractive mode]
+	C:\Users\user>docker start kind_liskov
+	kind_liskov
+	
+	... Verify [To check running container]
+	C:\Users\user>docker ps
+	CONTAINER ID   IMAGE                   COMMAND       CREATED         STATUS         PORTS     NAMES
+	8231762e1e7e   ubuntu:noble-20261214   "/bin/bash"   4 minutes ago   Up 6 seconds             kind_liskov
+	
+	
+- Docker run command is used to create container from image. But if, we have already exiting container and want start it and stop it. then we have command 
+	- docker start <Container_Name> example: C:\Users\user>docker start kind_liskov
+	- docker stop <Container_Name> example: C:\Users\user>docker stop kind_liskov
+	
+===================================================================================================================================================
+
+# To remove docker image and Container
+=======================================
+- To remove docker image, we can use: docker rmi <docker_image_name>, and docker rm <docker_container_name>. before that let's see image list
+
+	C:\Users\user>docker images
+	IMAGE                   ID             DISK USAGE   CONTENT SIZE   EXTRA
+	hello-world:latest      8c1bdbe92e92       25.9kB         9.49kB    U
+	ubuntu:latest           a8417def3fc3        163MB         45.9MB    U
+	ubuntu:noble-20261214   541f4bc68ba6        119MB         31.7MB    U
+
+	- I want to remove "hello-world:latest" images
+	
+	C:\Users\user>docker rmi hello-world:latest
+	Error response from daemon: conflict: unable to delete hello-world:latest (must be forced) - container 1183079003f1 is using its referenced image 8c1bdbe92e92
+	
+	[Note: encounter with error. To remove docker image, first wee need to stop and remove containers which build on this image, Let's check what are containers build on this image]
+	
+	C:\Users\user>docker ps -a
+	CONTAINER ID   IMAGE                   COMMAND       CREATED             STATUS                        PORTS     NAMES
+	8231762e1e7e   ubuntu:noble-20261214   "/bin/bash"   22 minutes ago      Exited (137) 7 minutes ago              kind_liskov
+	9964aa8beb5f   541f4bc68ba6            "/bin/bash"   27 minutes ago      Exited (137) 20 minutes ago             elastic_rhodes
+	57fc3987b323   hello-world             "/hello"      54 minutes ago      Exited (0) 54 minutes ago               zen_cartwright
+	183079003f1   hello-world:latest      "/hello"      About an hour ago   Exited (0) 55 minutes ago               eager_margulis
+	177fc70c997c   ubuntu                  "/bin/bash"   2 hours ago         Exited (137) 23 minutes ago             trusting_herschel
+	3a29a35e595e   ubuntu                  "/bin/bash"   2 hours ago         Exited (137) 23 minutes ago             beautiful_heisenberg
+	
+	There are two conatine build on the image name as: "zen_cartwright" & "eager_margulis" and both are already stop, other wise we could have stop is using: (docker stop zen_cartwright eager_margulis, Now let's remove container first then we will remove image.
+	
+	C:\Users\user>docker rm eager_margulis zen_cartwrigh
+	eager_margulis
+	zen_cartwrigh
+	
+	... Verify [eager_margulis container is remove, not in list]
+	C:\Users\user>docker ps -a 
+	CONTAINER ID   IMAGE                   COMMAND       CREATED          STATUS                        PORTS     NAMES
+	8231762e1e7e   ubuntu:noble-20261214   "/bin/bash"   25 minutes ago   Exited (137) 10 minutes ago             kind_liskov
+	9964aa8beb5f   541f4bc68ba6            "/bin/bash"   30 minutes ago   Exited (137) 23 minutes ago             elastic_rhodes
+	177fc70c997c   ubuntu                  "/bin/bash"   2 hours ago      Exited (137) 26 minutes ago             trusting_herschel
+	3a29a35e595e   ubuntu                  "/bin/bash"   2 hours ago      Exited (137) 26 minutes ago             beautiful_heisenberg
+	
+	[... Remove image]
+	C:\Users\user>docker images (list of all image)
+	IMAGE                   ID             DISK USAGE   CONTENT SIZE   EXTRA
+	hello-world:latest      8c1bdbe92e92       25.9kB         9.49kB    U
+	ubuntu:latest           a8417def3fc3        163MB         45.9MB    U
+	ubuntu:noble-20261214   541f4bc68ba6        119MB         31.7MB    U
+	
+	[docker rmi <container_image_name>]
+	C:\Users\user>docker rmi hello-world:latest
+	Untagged: hello-world:latest
+	Deleted: sha256:8c1bdbe92e92a6c632bd8ece95b3547a40c7607df1e44fd91f649a030a4abdd1
+	
+	... Verify
+	C:\Users\user>docker images
+	IMAGE                   ID             DISK USAGE   CONTENT SIZE   EXTRA
+	ubuntu:latest           a8417def3fc3        163MB         45.9MB    U
+	ubuntu:noble-20261214   541f4bc68ba6        119MB         31.7MB    U
+	
+# Versions in Docker images
+==============================
+We will explore about version in images, In docker hub different tag are mention which nothing but a version. Let's understnad it with examples. This time we will explore MySQL image. 
+
+- I we do "docker pull mysql", then it will pull the latest version of mysql (docker pull mysql)
+	C:\Users\user>docker pull mysql
+	Using default tag: latest
+	latest: Pulling from library/mysql
+	60e2fdba4e56: Pull complete
+	55aeacc2f01c: Pull complete
+	be421b3e1e62: Pull complete
+	95134a50b532: Pull complete
+	499407d8569c: Pull complete
+	919e19fc811e: Pull complete
+	b643632af65a: Pull complete
+	34c6430fad45: Pull complete
+	166ccfee1d3b: Pull complete
+	ce3b48148394: Pull complete
+	6f7f3d424dd5: Download complete
+	c6ffa9b19f30: Download complete
+	Digest: sha256:fc2e8fbc84d4faa389a761fa6033df1b4a40b21b4dc50b69eb5c2a8b0ac8adc3
+	Status: Downloaded newer image for mysql:latest
+	docker.io/library/mysql:latest
+	
+	... Verify (docker images)
+	C:\Users\user>docker images
+	IMAGE                   ID             DISK USAGE   CONTENT SIZE   EXTRA
+	mysql:latest            fc2e8fbc84d4       1.07GB          297MB
+	ubuntu:noble-20261214   541f4bc68ba6        119MB         31.7MB    U
+
+- Let's pull specific version of mysql, I want to pull version 8.0 of mysql (docker pull docker_image_name:version -> docker pull mysql:8.0)
+	C:\Users\user>docker pull mysql:8.0
+	8.0: Pulling from library/mysql
+	96d30d9fbee8: Pull complete
+	297d04cfe470: Pull complete
+	7534d1db9f8d: Pull complete
+	edf85873f64e: Pull complete
+	6ef6c7b50a93: Pull complete
+	e3e5d1ac74c1: Pull complete
+	4c8a3e0d4e4b: Pull complete
+	49ec2dab01d9: Pull complete
+	ab24264a27e9: Pull complete
+	0d74d296605b: Pull complete
+	a63160a5eda1: Pull complete
+	af166387641d: Download complete
+	796812c73292: Download complete
+	Digest: sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+	Status: Downloaded newer image for mysql:8.0
+	docker.io/library/mysql:8.0
+	
+	... Verify
+	C:\Users\user>docker images
+	IMAGE                   ID             DISK USAGE   CONTENT SIZE   EXTRA
+	mysql:8.0               7dcddc01f13b        1.1GB          249MB
+	mysql:latest            fc2e8fbc84d4       1.07GB          297MB
+	ubuntu:noble-20261214   541f4bc68ba6        119MB         31.7MB    U
+	
+- As we can see, we have two different version image of mysql, and we can run two different containers. And in each container different version of mysql will be there
+	
+- Dettached mode (-d) and Set Environment variables (-e)
+	With -d attribite we can run container in dettached mode (means in background), bydefault all container runs in attched mode.
+	[docker run -d <docker_image_name>]
+	Let's run latest version of mysql (mysql:latest), including required environment variables. In mysql we have to define root password, which i did as "-e MYSQL_ROOT_PASSWORD=secret", means my root password is "secret"
+	
+	C:\Users\user>docker run -d -e MYSQL_ROOT_PASSWORD=secret mysql:latest
+	00c1a825dc7d49d9ad0751409ebe78da3d41dae86d2e95c2d5fcedd464ee686f
+	
+	... Verify
+	C:\Users\user>docker ps
+	CONTAINER ID   IMAGE          COMMAND                  CREATED              STATUS              PORTS                 NAMES
+	00c1a825dc7d   mysql:latest   "docker-entrypoint.s…"   About a minute ago   Up About a minute   3306/tcp, 33060/tcp   eloquent_torvalds
+	
+- Custome name to the container
+	We can give our own name to the container, Now let's run mysql:8.0 and give out own name to it.
+	[docker run -d -e MYSQL_ROOT_PASSWORD=<password> --name <to_give_container_name> <docker_image_name>]
+	
+	C:\Users\user>docker run -d -e MYSQL_ROOT_PASSWORD=secret --name MYSQLv8.0 mysql:8.0
+	e40a4ac09008150c3b17f5444bdb6b8bd8aefdd63d8e7333b10a72241be6b321
+	
+	... Verify
+	C:\Users\user>docker ps
+	CONTAINER ID   IMAGE          COMMAND                  CREATED          STATUS          PORTS                 NAMES
+	e40a4ac09008   mysql:8.0      "docker-entrypoint.s…"   31 seconds ago   Up 31 seconds   3306/tcp, 33060/tcp   MYSQLv8.0
+	00c1a825dc7d   mysql:latest   "docker-entrypoint.s…"   9 minutes ago    Up 9 minutes    3306/tcp, 33060/tcp   eloquent_torvalds
+	
+======================================================================================================================================
+
+# Port Binding
+================
+Basic command:
+[docker run -p <Host-Port>:<Container-port> <docker_image_name>]
+[docker run -p 8080:3306 <docker_image_name>]
+
+- Let's understand it. Whenever we create or run a container it is get created with expose port of container. example: As we have two mysql container (MYSQLv8.0 and eloquent_torvalds) and both container expose port is 3306. Now we can bind host machine port with container port.
+
+Important point:
+	- With same port of host machine we can not bind with both container. example let's suppose host machine port 8080 we can bind with both container.
+	- two different port of host machine can be bind with both container example 8080:3306(MYSQLv8.0) and 5000:3306(eloquent_torvalds)
+
+Let's see witth practical:
+	- check all running or stop containers, As we can see we have 2 containers name (MYSQLv8.0 and eloquent_torvalds) and both are in stoped state, so ports are not visible. so let's start both containers.
+	C:\Users\user>docker ps -a
+	CONTAINER ID   IMAGE          COMMAND                  CREATED        STATUS                    PORTS     NAMES
+	e40a4ac09008   mysql:8.0      "docker-entrypoint.s…"   18 hours ago   Exited (0) 17 hours ago             MYSQLv8.0
+	00c1a825dc7d   mysql:latest   "docker-entrypoint.s…"   18 hours ago   Exited (0) 17 hours ago             MYSQLv8.0
+	
+	... Start
+	C:\Users\user>docker start MYSQLv8.0 eloquent_torvalds
+	MYSQLv8.0
+	MYSQLv8.0
+	
+	... Verify (Now, you can see both containers are running on their separate ports i.e. 3306)
+	C:\Users\user>docker ps
+	CONTAINER ID   IMAGE          COMMAND                  CREATED        STATUS         PORTS                 NAMES
+	e40a4ac09008   mysql:8.0      "docker-entrypoint.s…"   18 hours ago   Up 5 minutes   3306/tcp, 33060/tcp   MYSQLv8.0
+	00c1a825dc7d   mysql:latest   "docker-entrypoint.s…"   18 hours ago   Up 4 seconds   3306/tcp, 33060/tcp   eloquent_torvalds
+	
+	- Since both containers are running and not bind with host machine ports, I means they can not listen any request from host machine. To listen request both container should bind with host manchine ports, Let's bind it. for that we have to stop and delete then re-create it with port binding.
+	
+	... Stoping
+	C:\Users\user>docker stop MYSQLv8.0 eloquent_torvalds
+	MYSQLv8.0
+	eloquent_torvalds
+	
+	C:\Users\user>docker ps -a
+	CONTAINER ID   IMAGE          COMMAND                  CREATED        STATUS                      PORTS     NAMES
+	e40a4ac09008   mysql:8.0      "docker-entrypoint.s…"   18 hours ago   Exited (0) 33 seconds ago             MYSQLv8.0
+	00c1a825dc7d   mysql:latest   "docker-entrypoint.s…"   18 hours ago   Exited (0) 34 seconds ago             eloquent_torvalds
+	
+	... Deleting
+	C:\Users\user>docker rm MYSQLv8.0 eloquent_torvalds
+	MYSQLv8.0
+	eloquent_torvalds
+	
+	C:\Users\user>docker ps -a
+	CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+	
+	- Lets create container one by one with port binding, Here 8080 port of host machine bind with 3306 port of MYSQLv8.0 conatiner
+	C:\Users\user>docker run -d -e MYSQL_ROOT_PASSWORD=secret --name MYSQLv8.0 -p8080:3306 mysql:8.0
+	f1f0f4578f112717a1686ff6983435985b3937dae3dd8efbff4a42788db60957
+	
+	... Verify
+	C:\Users\user>docker ps
+	CONTAINER ID   IMAGE       COMMAND                  CREATED              STATUS              PORTS                                         NAMES
+	f1f0f4578f11   mysql:8.0   "docker-entrypoint.s…"   About a minute ago   Up About a minute   0.0.0.0:8080->3306/tcp, [::]:8080->3306/tcp   MYSQLv8.0
+	
+	C:\Users\user>docker run -d -e MYSQL_ROOT_PASSWORD=secret --name MYSQL-LATEST -p5000:3306 mysql:latest
+	3dbbca6b0641656e111707ffe7679f6a837a5a5828e1a92efa218e716fdd2d4e
+	
+	... Verify
+	C:\Users\user>docker ps
+	CONTAINER ID   IMAGE          COMMAND                  CREATED          STATUS          PORTS                                         NAMES
+	3dbbca6b0641   mysql:latest   "docker-entrypoint.s…"   22 seconds ago   Up 22 seconds   0.0.0.0:5000->3306/tcp, [::]:5000->3306/tcp   MYSQL-LATEST
+	f1f0f4578f11   mysql:8.0      "docker-entrypoint.s…"   3 minutes ago    Up 3 minutes    0.0.0.0:8080->3306/tcp, [::]:8080->3306/tcp   MYSQLv8.0
+	
+# Deatils Concepts:
+====================
+Port binding (also called port mapping or port publishing) in Docker connects a network port on your host machine (your Windows PC or Linux server) to a network port inside a Docker container using the -p <host_port>:<container_port> flag, allowing external traffic (like a web browser, Postman, or another app outside Docker) to reach the service running inside the isolated container.
+
+- Why Do We Need Port Binding?
+By default, a Docker container runs in an isolated network. Even if your application inside the container is listening on port 8080 (for example, a C++ HTTP microservice or a Node.js server), your host machine cannot see or reach that port directly.
+Port binding acts like a bridge or tunnel through the container's wall:
+• Traffic hits your host machine on the Host Port.
+• Docker automatically forwards that traffic into the container on the Container Port.
+
+- Syntax and How It Works
+You configure port binding when starting a container with docker run using the -p (or --publish) flag:
+docker run -p <HOST_PORT>:<CONTAINER_PORT> <IMAGE_NAME>
+Use code with caution.
+	- Left side (<HOST_PORT>): The port on your computer/server that you type into your browser or API client (localhost:<HOST_PORT>).
+	- Right side (<CONTAINER_PORT>): The port that the application inside the container is actually coded to listen on.
+
+	Concrete Example: Suppose you run an NGINX web server container (which internally listens on port 80):
+	docker run -d -p 8080:80 nginx
+	
+	When you open http://localhost:8080 on your Windows browser, your machine receives the request on port 8080 and forwards it to port 80 inside the NGINX container.
+	
+	
+- Critical Rules & Common Pitfalls
+	- No Duplicate Host Ports:	
+		Two running containers cannot bind to the exact same host port at the same time (throws a "port is already allocated" error).	
+		Example: If Container A uses -p 8080:80, Container B must use a different host port like -p 8081:80.
+	- Container Ports Can Repeat: 	
+		Because each container has its own isolated network, multiple containers can listen on the exact same internal container port.	
+		Example: Container A: -p 8080:80 Container B: -p 8081:80
+
+=================================================================================================================================================	
+
+# Trubleshoot Command 
+========================
+	- docker logs:
+	Example: docker logs  MYSQL-LATEST
+	To access logs of specific container (MYSQL-LATEST).
+	
+	- exec command
+	Let's understand with situation, if you have a container running (e.g. MYSQL-LATEST), Now, you want to access container(MYSQL-LATEST) terminals (bash/sh) or you want to access mysql terminal. Let's see first how to access conatiner terminal. to achieve this we use "exec" command.
+	
+	- By accessing of bash and shell terminal of conatiner, we can check environment veriables of software exist in container.
+	
+	C:\Users\user>docker ps
+	CONTAINER ID   IMAGE          COMMAND                  CREATED          STATUS          PORTS                                         NAMES
+	3dbbca6b0641   mysql:latest   "docker-entrypoint.s…"   40 minutes ago   Up 40 minutes   0.0.0.0:5000->3306/tcp, [::]:5000->3306/tcp   MYSQL-LATEST
+	
+
+	
+	...  To access bash terminal of docker container (MYSQL-LATEST)
+	C:\Users\user>docker exec -it MYSQL-LATEST /bin/bash
+	bash-5.1#
+	
+	... To access sh terminal of docker container (MYSQL-LATEST)
+	C:\Users\user>docker exec -it MYSQL-LATEST /bin/sh
+	sh-5.1#
+
+	... As we are in bash/sh terminal of container, now i want to mysql ternimal it it.
+	bash-5.1# mysql -u root -p
+	Enter password:
+	mysql>
+	
+	sh-5.1# mysql -u root -p
+	Enter password:	
+	mysql>
+	
+	... I want to direct access mysql terminal
+	C:\Users\user>docker exec -it MYSQL-LATEST mysql -u root -p
+	Enter password:
+	mysql>
+	
+	... Check Environment variable of container (MYSQL-LATEST)
+	C:\Users\user>docker exec -it MYSQL-LATEST /bin/bash
+	bash-5.1# env
+	MYSQL_MAJOR=innovation
+	HOSTNAME=3dbbca6b0641
+	PWD=/
+	MYSQL_ROOT_PASSWORD=secret
+	HOME=/root
+	MYSQL_VERSION=26.10.0.1-1.el9
+	GOSU_VERSION=1.19
+	TERM=xterm
+	SHLVL=1
+	PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+	MYSQL_SHELL_VERSION=26.10.0.1-1.el9
+	_=/usr/bin/env
+
+=========================================================================================================================
+
+# Docker vs VM
+================
